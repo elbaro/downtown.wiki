@@ -1,13 +1,31 @@
+## Background
 The dtrace has 2 types of probes.
 
 - Dynamic Tracing: modify the assembly in runtime. When unused, it is zero overhead because there isn't even a branching to dtrace.
 - Static Tracing (kernel): define probe points before the compilation. the overhead is little to zero. On x86-64, it's two NOPs.
 - Static Tracing (user): little to no overhead, dynamically enabled like all other DTrace probes.
 
-
 https://docs.oracle.com/en/operating-systems/oracle-linux/dtrace-guide/dtrace-ref-StaticallyDefinedTracingofKernelModules.html#dt_km_sdt
 
-The Python Benchmark Suite (https://github.com/python/pyperformance)
+## Benchmark
+
+Python 3.10 (original) and Python 3.10 (dtrace) are compared with The Python Benchmark Suite (https://github.com/python/pyperformance).
+Note that this benchmark is very noisy, even with the robust flag -r. Some items differ by 30% on the second run.
+Any item that took less than 10us should be considered noisy and ignored.
+
+For example, `scimark_lu` and `json_loads` finished faster with dtrace, which doesn't make sense. Both have low deviation.
+
+```txt
+### scimark_lu ###
+Mean +- std dev: 169 ms +- 3 ms -> 186 ms +- 3 ms: 1.10x slower
+Significant (t=-16.94)
+
+### json_loads ###
+Mean +- std dev: 25.7 us +- 0.3 us -> 24.7 us +- 0.4 us: 1.04x faster
+Significant (t=8.93)
+```
+
+### Raw Result
 
 ```
 # install
@@ -22,385 +40,389 @@ pyperformance compare py__orig.json py_dtrace.json
 ```
 
 ```txt
-py__orig.json
-=============
-
-Performance version: 1.0.9
-Report on Linux-6.1.29-1-MANJARO-x86_64-with-glibc2.37
-Number of logical CPUs: 24
-Start date: 2023-06-22 20:36:06.647881
-End date: 2023-06-22 20:55:44.338029
-
-py_dtrace.json
+py__orig2.json
 ==============
 
 Performance version: 1.0.9
 Report on Linux-6.1.29-1-MANJARO-x86_64-with-glibc2.37
 Number of logical CPUs: 24
-Start date: 2023-06-22 20:57:31.147319
-End date: 2023-06-22 21:17:59.847935
+Start date: 2023-06-23 15:05:18.253691
+End date: 2023-06-23 15:25:00.227466
+
+py_dtrace2.json
+===============
+
+Performance version: 1.0.9
+Report on Linux-6.1.29-1-MANJARO-x86_64-with-glibc2.37
+Number of logical CPUs: 24
+Start date: 2023-06-23 14:37:36.472895
+End date: 2023-06-23 14:57:26.368321
 
 ### 2to3 ###
-Mean +- std dev: 295 ms +- 2 ms -> 318 ms +- 2 ms: 1.08x slower
-Significant (t=-34.41)
+Mean +- std dev: 298 ms +- 3 ms -> 302 ms +- 4 ms: 1.01x slower
+Not significant
 
 ### async_generators ###
-Mean +- std dev: 408 ms +- 4 ms -> 424 ms +- 3 ms: 1.04x slower
-Significant (t=-14.39)
+Mean +- std dev: 413 ms +- 4 ms -> 418 ms +- 7 ms: 1.01x slower
+Not significant
 
 ### async_tree_cpu_io_mixed ###
-Mean +- std dev: 909 ms +- 20 ms -> 973 ms +- 28 ms: 1.07x slower
-Significant (t=-8.29)
+Mean +- std dev: 921 ms +- 23 ms -> 950 ms +- 29 ms: 1.03x slower
+Significant (t=-3.47)
 
 ### async_tree_io ###
-Mean +- std dev: 1.55 sec +- 0.00 sec -> 1.60 sec +- 0.05 sec: 1.03x slower
-Significant (t=-4.60)
+Mean +- std dev: 1.55 sec +- 0.03 sec -> 1.56 sec +- 0.05 sec: 1.00x slower
+Not significant
 
 ### async_tree_memoization ###
-Mean +- std dev: 794 ms +- 8 ms -> 843 ms +- 15 ms: 1.06x slower
-Significant (t=-12.61)
+Mean +- std dev: 807 ms +- 14 ms -> 809 ms +- 10 ms: 1.00x slower
+Not significant
 
 ### async_tree_none ###
-Mean +- std dev: 678 ms +- 30 ms -> 715 ms +- 29 ms: 1.05x slower
-Significant (t=-3.99)
+Mean +- std dev: 681 ms +- 29 ms -> 686 ms +- 27 ms: 1.01x slower
+Not significant
 
 ### asyncio_tcp ###
-Mean +- std dev: 728 ms +- 4 ms -> 729 ms +- 4 ms: 1.00x slower
+Mean +- std dev: 736 ms +- 8 ms -> 733 ms +- 17 ms: 1.00x faster
 Not significant
 
 ### asyncio_tcp_ssl ###
-Mean +- std dev: 1.84 sec +- 0.12 sec -> 1.87 sec +- 0.13 sec: 1.02x slower
+Mean +- std dev: 1.78 sec +- 0.08 sec -> 1.81 sec +- 0.12 sec: 1.02x slower
 Not significant
 
 ### bench_mp_pool ###
-Mean +- std dev: 17.7 ms +- 17.3 ms -> 23.6 ms +- 15.3 ms: 1.33x slower
+Mean +- std dev: 13.9 ms +- 11.3 ms -> 9.4 ms +- 4.9 ms: 1.48x faster
 Not significant
 
 ### bench_thread_pool ###
-Mean +- std dev: 1.09 ms +- 0.03 ms -> 1.18 ms +- 0.06 ms: 1.08x slower
-Significant (t=-5.71)
+Mean +- std dev: 1.12 ms +- 0.03 ms -> 1.13 ms +- 0.01 ms: 1.00x slower
+Not significant
 
 ### chameleon ###
-Mean +- std dev: 8.24 ms +- 0.10 ms -> 9.61 ms +- 0.11 ms: 1.17x slower
-Significant (t=-41.87)
+Mean +- std dev: 8.26 ms +- 0.17 ms -> 8.57 ms +- 0.08 ms: 1.04x slower
+Significant (t=-7.21)
 
 ### chaos ###
-Mean +- std dev: 110 ms +- 2 ms -> 118 ms +- 1 ms: 1.08x slower
-Significant (t=-16.62)
+Mean +- std dev: 111 ms +- 3 ms -> 112 ms +- 2 ms: 1.01x slower
+Not significant
 
 ### comprehensions ###
-Mean +- std dev: 25.4 us +- 0.5 us -> 28.0 us +- 0.3 us: 1.10x slower
-Significant (t=-20.83)
+Mean +- std dev: 25.4 us +- 0.9 us -> 26.3 us +- 0.4 us: 1.04x slower
+Significant (t=-4.16)
 
 ### coroutines ###
-Mean +- std dev: 30.0 ms +- 0.4 ms -> 31.6 ms +- 0.5 ms: 1.05x slower
-Significant (t=-11.46)
+Mean +- std dev: 29.6 ms +- 0.8 ms -> 30.5 ms +- 0.6 ms: 1.03x slower
+Significant (t=-4.05)
 
 ### coverage ###
-Mean +- std dev: 51.2 ms +- 1.1 ms -> 54.6 ms +- 0.8 ms: 1.07x slower
-Significant (t=-11.36)
+Mean +- std dev: 50.8 ms +- 1.0 ms -> 54.8 ms +- 0.9 ms: 1.08x slower
+Significant (t=-12.88)
 
 ### create_gc_cycles ###
-Mean +- std dev: 979 us +- 9 us -> 967 us +- 8 us: 1.01x faster
+Mean +- std dev: 983 us +- 12 us -> 969 us +- 15 us: 1.01x faster
 Not significant
 
 ### crypto_pyaes ###
-Mean +- std dev: 118 ms +- 2 ms -> 123 ms +- 2 ms: 1.05x slower
-Significant (t=-10.02)
+Mean +- std dev: 117 ms +- 1 ms -> 122 ms +- 2 ms: 1.05x slower
+Significant (t=-9.28)
 
 ### dask ###
-Mean +- std dev: 395 ms +- 8 ms -> 418 ms +- 8 ms: 1.06x slower
-Significant (t=-8.91)
+Mean +- std dev: 403 ms +- 6 ms -> 405 ms +- 8 ms: 1.00x slower
+Not significant
 
 ### deepcopy ###
-Mean +- std dev: 421 us +- 3 us -> 485 us +- 8 us: 1.15x slower
-Significant (t=-32.39)
+Mean +- std dev: 422 us +- 6 us -> 430 us +- 9 us: 1.02x slower
+Not significant
 
 ### deepcopy_memo ###
-Mean +- std dev: 51.4 us +- 0.3 us -> 59.3 us +- 1.2 us: 1.15x slower
-Significant (t=-28.79)
+Mean +- std dev: 50.6 us +- 1.4 us -> 51.0 us +- 1.1 us: 1.01x slower
+Not significant
 
 ### deepcopy_reduce ###
-Mean +- std dev: 3.69 us +- 0.08 us -> 4.31 us +- 0.06 us: 1.17x slower
-Significant (t=-26.85)
+Mean +- std dev: 3.67 us +- 0.10 us -> 3.76 us +- 0.07 us: 1.02x slower
+Significant (t=-3.08)
 
 ### deltablue ###
-Mean +- std dev: 6.98 ms +- 0.07 ms -> 7.96 ms +- 0.17 ms: 1.14x slower
-Significant (t=-23.90)
+Mean +- std dev: 6.88 ms +- 0.12 ms -> 7.29 ms +- 0.20 ms: 1.06x slower
+Significant (t=-7.72)
 
 ### django_template ###
-Mean +- std dev: 43.7 ms +- 0.4 ms -> 49.3 ms +- 0.4 ms: 1.13x slower
-Significant (t=-41.36)
+Mean +- std dev: 43.5 ms +- 0.7 ms -> 45.2 ms +- 0.8 ms: 1.04x slower
+Significant (t=-7.82)
 
 ### docutils ###
-Mean +- std dev: 2.70 sec +- 0.03 sec -> 2.85 sec +- 0.02 sec: 1.06x slower
-Significant (t=-21.34)
+Mean +- std dev: 2.75 sec +- 0.04 sec -> 2.74 sec +- 0.03 sec: 1.01x faster
+Not significant
 
 ### dulwich_log ###
-Mean +- std dev: 70.9 ms +- 0.8 ms -> 74.3 ms +- 0.5 ms: 1.05x slower
-Significant (t=-16.18)
+Mean +- std dev: 71.1 ms +- 1.2 ms -> 72.5 ms +- 0.6 ms: 1.02x slower
+Not significant
 
 ### fannkuch ###
-Mean +- std dev: 475 ms +- 7 ms -> 501 ms +- 5 ms: 1.05x slower
-Significant (t=-13.86)
+Mean +- std dev: 471 ms +- 4 ms -> 494 ms +- 7 ms: 1.05x slower
+Significant (t=-13.09)
 
 ### float ###
-Mean +- std dev: 104 ms +- 1 ms -> 114 ms +- 1 ms: 1.10x slower
-Significant (t=-30.45)
+Mean +- std dev: 105 ms +- 2 ms -> 106 ms +- 1 ms: 1.00x slower
+Not significant
 
 ### gc_traversal ###
-Mean +- std dev: 2.60 ms +- 0.04 ms -> 2.74 ms +- 0.03 ms: 1.05x slower
-Significant (t=-12.53)
+Mean +- std dev: 2.62 ms +- 0.03 ms -> 2.80 ms +- 0.06 ms: 1.07x slower
+Significant (t=-11.35)
 
 ### generators ###
-Mean +- std dev: 48.7 ms +- 0.3 ms -> 50.1 ms +- 0.3 ms: 1.03x slower
-Significant (t=-15.33)
+Mean +- std dev: 49.0 ms +- 0.4 ms -> 50.2 ms +- 1.0 ms: 1.02x slower
+Significant (t=-4.81)
 
 ### genshi_text ###
-Mean +- std dev: 28.0 ms +- 0.3 ms -> 31.0 ms +- 0.2 ms: 1.11x slower
-Significant (t=-42.19)
+Mean +- std dev: 28.2 ms +- 0.5 ms -> 29.3 ms +- 0.3 ms: 1.04x slower
+Significant (t=-8.16)
 
 ### genshi_xml ###
-Mean +- std dev: 58.7 ms +- 1.4 ms -> 64.1 ms +- 0.8 ms: 1.09x slower
-Significant (t=-15.11)
+Mean +- std dev: 59.2 ms +- 1.0 ms -> 62.0 ms +- 0.6 ms: 1.05x slower
+Significant (t=-10.06)
 
 ### go ###
-Mean +- std dev: 212 ms +- 2 ms -> 233 ms +- 1 ms: 1.10x slower
-Significant (t=-34.20)
+Mean +- std dev: 209 ms +- 2 ms -> 218 ms +- 2 ms: 1.04x slower
+Significant (t=-14.44)
 
 ### hexiom ###
-Mean +- std dev: 8.95 ms +- 0.09 ms -> 10.19 ms +- 0.13 ms: 1.14x slower
-Significant (t=-35.15)
+Mean +- std dev: 9.00 ms +- 0.07 ms -> 9.22 ms +- 0.10 ms: 1.02x slower
+Significant (t=-8.26)
 
 ### html5lib ###
-Mean +- std dev: 80.1 ms +- 1.8 ms -> 84.5 ms +- 1.6 ms: 1.05x slower
-Significant (t=-8.30)
+Mean +- std dev: 80.9 ms +- 2.3 ms -> 82.3 ms +- 1.8 ms: 1.02x slower
+Not significant
 
 ### json_dumps ###
-Mean +- std dev: 11.2 ms +- 0.1 ms -> 11.9 ms +- 0.1 ms: 1.06x slower
-Significant (t=-17.58)
+Mean +- std dev: 11.4 ms +- 0.1 ms -> 11.7 ms +- 0.1 ms: 1.02x slower
+Not significant
 
 ### json_loads ###
-Mean +- std dev: 25.4 us +- 0.4 us -> 24.6 us +- 0.2 us: 1.03x faster
-Significant (t=6.84)
+Mean +- std dev: 25.7 us +- 0.3 us -> 24.7 us +- 0.4 us: 1.04x faster
+Significant (t=8.93)
 
 ### logging_format ###
-Mean +- std dev: 8.50 us +- 0.26 us -> 9.65 us +- 0.14 us: 1.14x slower
-Significant (t=-17.52)
+Mean +- std dev: 8.83 us +- 0.25 us -> 9.05 us +- 0.21 us: 1.02x slower
+Significant (t=-3.02)
 
 ### logging_silent ###
-Mean +- std dev: 151 ns +- 7 ns -> 205 ns +- 10 ns: 1.36x slower
-Significant (t=-19.78)
+Mean +- std dev: 150 ns +- 5 ns -> 174 ns +- 4 ns: 1.16x slower
+Significant (t=-15.62)
 
 ### logging_simple ###
-Mean +- std dev: 7.99 us +- 0.12 us -> 8.57 us +- 0.20 us: 1.07x slower
-Significant (t=-11.24)
+Mean +- std dev: 8.01 us +- 0.17 us -> 8.17 us +- 0.15 us: 1.02x slower
+Not significant
 
 ### mako ###
-Mean +- std dev: 14.7 ms +- 0.2 ms -> 15.2 ms +- 0.2 ms: 1.03x slower
-Significant (t=-8.67)
+Mean +- std dev: 14.8 ms +- 0.2 ms -> 14.8 ms +- 0.2 ms: 1.00x slower
+Not significant
 
 ### mdp ###
-Mean +- std dev: 2.69 sec +- 0.03 sec -> 2.76 sec +- 0.03 sec: 1.02x slower
-Significant (t=-7.09)
+Mean +- std dev: 2.73 sec +- 0.07 sec -> 2.78 sec +- 0.05 sec: 1.02x slower
+Not significant
 
 ### meteor_contest ###
-Mean +- std dev: 103 ms +- 2 ms -> 107 ms +- 1 ms: 1.04x slower
-Significant (t=-9.67)
+Mean +- std dev: 103 ms +- 2 ms -> 103 ms +- 1 ms: 1.00x slower
+Not significant
 
 ### nbody ###
-Mean +- std dev: 137 ms +- 3 ms -> 144 ms +- 1 ms: 1.05x slower
-Significant (t=-8.87)
+Mean +- std dev: 138 ms +- 3 ms -> 145 ms +- 2 ms: 1.05x slower
+Significant (t=-8.64)
 
 ### nqueens ###
-Mean +- std dev: 99.1 ms +- 1.2 ms -> 102.9 ms +- 1.3 ms: 1.04x slower
-Significant (t=-9.18)
+Mean +- std dev: 98.4 ms +- 2.0 ms -> 100.1 ms +- 2.3 ms: 1.02x slower
+Not significant
 
 ### pathlib ###
-Mean +- std dev: 17.3 ms +- 0.3 ms -> 18.1 ms +- 0.2 ms: 1.05x slower
-Significant (t=-11.09)
+Mean +- std dev: 17.5 ms +- 0.2 ms -> 17.5 ms +- 0.3 ms: 1.00x slower
+Not significant
 
 ### pickle ###
-Mean +- std dev: 10.7 us +- 0.6 us -> 10.8 us +- 0.4 us: 1.00x slower
+Mean +- std dev: 10.9 us +- 0.4 us -> 10.8 us +- 0.4 us: 1.00x faster
 Not significant
 
 ### pickle_dict ###
-Mean +- std dev: 23.1 us +- 0.4 us -> 23.9 us +- 0.2 us: 1.03x slower
-Significant (t=-8.71)
+Mean +- std dev: 23.3 us +- 0.2 us -> 24.5 us +- 0.7 us: 1.05x slower
+Significant (t=-7.36)
 
 ### pickle_list ###
-Mean +- std dev: 3.38 us +- 0.05 us -> 3.46 us +- 0.09 us: 1.02x slower
-Significant (t=-3.31)
+Mean +- std dev: 3.45 us +- 0.06 us -> 3.47 us +- 0.14 us: 1.01x slower
+Not significant
 
 ### pickle_pure_python ###
-Mean +- std dev: 419 us +- 8 us -> 497 us +- 3 us: 1.18x slower
-Significant (t=-42.15)
+Mean +- std dev: 424 us +- 5 us -> 442 us +- 8 us: 1.04x slower
+Significant (t=-8.73)
 
 ### pidigits ###
-Mean +- std dev: 162 ms +- 2 ms -> 171 ms +- 1 ms: 1.05x slower
-Significant (t=-15.91)
+Mean +- std dev: 165 ms +- 2 ms -> 171 ms +- 2 ms: 1.04x slower
+Significant (t=-11.28)
 
 ### pprint_pformat ###
-Mean +- std dev: 1.89 sec +- 0.04 sec -> 2.13 sec +- 0.02 sec: 1.13x slower
-Significant (t=-24.59)
+Mean +- std dev: 1.88 sec +- 0.03 sec -> 1.98 sec +- 0.03 sec: 1.05x slower
+Significant (t=-10.63)
 
 ### pprint_safe_repr ###
-Mean +- std dev: 935 ms +- 17 ms -> 1047 ms +- 19 ms: 1.12x slower
-Significant (t=-19.88)
+Mean +- std dev: 923 ms +- 16 ms -> 956 ms +- 16 ms: 1.04x slower
+Significant (t=-6.62)
 
 ### pyflate ###
-Mean +- std dev: 606 ms +- 6 ms -> 660 ms +- 5 ms: 1.09x slower
-Significant (t=-30.04)
+Mean +- std dev: 610 ms +- 9 ms -> 629 ms +- 11 ms: 1.03x slower
+Significant (t=-6.10)
 
 ### python_startup ###
-Mean +- std dev: 8.59 ms +- 0.08 ms -> 8.75 ms +- 0.09 ms: 1.02x slower
+Mean +- std dev: 8.85 ms +- 0.15 ms -> 8.83 ms +- 0.11 ms: 1.00x faster
 Not significant
 
 ### python_startup_no_site ###
-Mean +- std dev: 5.85 ms +- 0.06 ms -> 5.93 ms +- 0.05 ms: 1.01x slower
+Mean +- std dev: 6.04 ms +- 0.09 ms -> 6.03 ms +- 0.10 ms: 1.00x faster
 Not significant
 
 ### raytrace ###
-Mean +- std dev: 460 ms +- 7 ms -> 507 ms +- 7 ms: 1.10x slower
-Significant (t=-20.87)
+Mean +- std dev: 464 ms +- 9 ms -> 472 ms +- 7 ms: 1.02x slower
+Not significant
 
 ### regex_compile ###
-Mean +- std dev: 169 ms +- 1 ms -> 184 ms +- 1 ms: 1.09x slower
-Significant (t=-39.05)
+Mean +- std dev: 170 ms +- 3 ms -> 175 ms +- 2 ms: 1.03x slower
+Significant (t=-6.36)
 
 ### regex_dna ###
-Mean +- std dev: 171 ms +- 2 ms -> 166 ms +- 1 ms: 1.03x faster
-Significant (t=9.28)
+Mean +- std dev: 175 ms +- 2 ms -> 169 ms +- 3 ms: 1.03x faster
+Significant (t=8.14)
 
 ### regex_effbot ###
-Mean +- std dev: 2.95 ms +- 0.06 ms -> 2.83 ms +- 0.05 ms: 1.04x faster
-Significant (t=6.70)
+Mean +- std dev: 2.88 ms +- 0.05 ms -> 2.83 ms +- 0.09 ms: 1.02x faster
+Not significant
 
 ### regex_v8 ###
-Mean +- std dev: 23.2 ms +- 0.7 ms -> 23.5 ms +- 0.1 ms: 1.01x slower
+Mean +- std dev: 23.6 ms +- 0.8 ms -> 23.6 ms +- 0.2 ms: 1.00x faster
 Not significant
 
 ### richards ###
-Mean +- std dev: 70.1 ms +- 1.1 ms -> 83.3 ms +- 1.2 ms: 1.19x slower
-Significant (t=-35.84)
+Mean +- std dev: 71.2 ms +- 1.1 ms -> 73.4 ms +- 1.7 ms: 1.03x slower
+Significant (t=-5.08)
 
 ### richards_super ###
-Mean +- std dev: 84.9 ms +- 1.0 ms -> 101.9 ms +- 2.4 ms: 1.20x slower
-Significant (t=-28.95)
+Mean +- std dev: 87.6 ms +- 1.4 ms -> 89.0 ms +- 1.3 ms: 1.02x slower
+Not significant
 
 ### scimark_fft ###
-Mean +- std dev: 410 ms +- 5 ms -> 422 ms +- 7 ms: 1.03x slower
-Significant (t=-5.52)
+Mean +- std dev: 409 ms +- 10 ms -> 418 ms +- 12 ms: 1.02x slower
+Significant (t=-2.63)
 
 ### scimark_lu ###
-Mean +- std dev: 169 ms +- 3 ms -> 198 ms +- 4 ms: 1.17x slower
-Significant (t=-27.57)
+Mean +- std dev: 186 ms +- 3 ms -> 171 ms +- 4 ms: 1.09x faster
+Significant (t=13.65)
 
 ### scimark_monte_carlo ###
-Mean +- std dev: 102 ms +- 1 ms -> 113 ms +- 2 ms: 1.11x slower
-Significant (t=-24.25)
+Mean +- std dev: 102 ms +- 2 ms -> 109 ms +- 2 ms: 1.06x slower
+Significant (t=-8.44)
 
 ### scimark_sor ###
-Mean +- std dev: 187 ms +- 2 ms -> 217 ms +- 9 ms: 1.16x slower
-Significant (t=-14.22)
+Mean +- std dev: 188 ms +- 3 ms -> 200 ms +- 3 ms: 1.06x slower
+Significant (t=-11.89)
 
 ### scimark_sparse_mat_mult ###
-Mean +- std dev: 5.47 ms +- 0.14 ms -> 5.67 ms +- 0.15 ms: 1.04x slower
-Significant (t=-4.26)
+Mean +- std dev: 5.37 ms +- 0.13 ms -> 5.64 ms +- 0.13 ms: 1.05x slower
+Significant (t=-6.66)
 
 ### spectral_norm ###
-Mean +- std dev: 156 ms +- 1 ms -> 162 ms +- 6 ms: 1.04x slower
-Significant (t=-4.66)
+Mean +- std dev: 155 ms +- 2 ms -> 147 ms +- 4 ms: 1.05x faster
+Significant (t=7.81)
 
 ### sqlalchemy_declarative ###
-Mean +- std dev: 126 ms +- 3 ms -> 131 ms +- 3 ms: 1.04x slower
-Significant (t=-5.04)
+Mean +- std dev: 127 ms +- 4 ms -> 128 ms +- 3 ms: 1.01x slower
+Not significant
 
 ### sqlalchemy_imperative ###
-Mean +- std dev: 19.4 ms +- 0.2 ms -> 20.3 ms +- 0.2 ms: 1.05x slower
-Significant (t=-13.68)
+Mean +- std dev: 19.4 ms +- 0.3 ms -> 19.9 ms +- 0.4 ms: 1.03x slower
+Significant (t=-4.74)
 
 ### sqlglot_normalize ###
-Mean +- std dev: 134 ms +- 1 ms -> 149 ms +- 1 ms: 1.11x slower
-Significant (t=-39.48)
+Mean +- std dev: 134 ms +- 3 ms -> 138 ms +- 2 ms: 1.03x slower
+Significant (t=-4.87)
 
 ### sqlglot_optimize ###
-Mean +- std dev: 64.5 ms +- 0.8 ms -> 69.7 ms +- 0.5 ms: 1.08x slower
-Significant (t=-24.74)
+Mean +- std dev: 64.0 ms +- 1.6 ms -> 65.8 ms +- 1.0 ms: 1.03x slower
+Significant (t=-4.31)
 
 ### sqlglot_parse ###
-Mean +- std dev: 2.03 ms +- 0.02 ms -> 2.18 ms +- 0.02 ms: 1.07x slower
-Significant (t=-21.05)
+Mean +- std dev: 2.00 ms +- 0.03 ms -> 2.06 ms +- 0.04 ms: 1.03x slower
+Significant (t=-5.30)
 
 ### sqlglot_transpile ###
-Mean +- std dev: 2.36 ms +- 0.02 ms -> 2.58 ms +- 0.03 ms: 1.09x slower
-Significant (t=-23.80)
+Mean +- std dev: 2.34 ms +- 0.03 ms -> 2.39 ms +- 0.03 ms: 1.02x slower
+Significant (t=-5.08)
 
 ### sqlite_synth ###
-Mean +- std dev: 2.76 us +- 0.03 us -> 2.81 us +- 0.03 us: 1.02x slower
+Mean +- std dev: 2.75 us +- 0.08 us -> 2.80 us +- 0.04 us: 1.02x slower
 Not significant
 
 ### sympy_expand ###
-Mean +- std dev: 518 ms +- 5 ms -> 565 ms +- 3 ms: 1.09x slower
-Significant (t=-35.46)
+Mean +- std dev: 516 ms +- 11 ms -> 535 ms +- 9 ms: 1.04x slower
+Significant (t=-6.26)
 
 ### sympy_integrate ###
-Mean +- std dev: 21.7 ms +- 0.1 ms -> 23.6 ms +- 0.1 ms: 1.08x slower
-Significant (t=-56.29)
+Mean +- std dev: 21.6 ms +- 0.2 ms -> 22.3 ms +- 0.2 ms: 1.03x slower
+Significant (t=-11.14)
 
 ### sympy_str ###
-Mean +- std dev: 309 ms +- 3 ms -> 334 ms +- 4 ms: 1.08x slower
-Significant (t=-22.86)
+Mean +- std dev: 309 ms +- 4 ms -> 316 ms +- 4 ms: 1.02x slower
+Significant (t=-5.86)
 
 ### sympy_sum ###
-Mean +- std dev: 168 ms +- 2 ms -> 178 ms +- 1 ms: 1.06x slower
-Significant (t=-21.08)
+Mean +- std dev: 168 ms +- 3 ms -> 172 ms +- 3 ms: 1.02x slower
+Significant (t=-4.07)
 
 ### telco ###
-Mean +- std dev: 7.67 ms +- 0.10 ms -> 7.82 ms +- 0.10 ms: 1.02x slower
-Not significant
+Mean +- std dev: 7.45 ms +- 0.12 ms -> 7.81 ms +- 0.14 ms: 1.05x slower
+Significant (t=-8.88)
 
 ### tomli_loads ###
-Mean +- std dev: 2.72 sec +- 0.03 sec -> 2.97 sec +- 0.03 sec: 1.09x slower
-Significant (t=-24.69)
+Mean +- std dev: 2.73 sec +- 0.04 sec -> 2.84 sec +- 0.04 sec: 1.04x slower
+Significant (t=-7.97)
 
 ### tornado_http ###
-Mean +- std dev: 122 ms +- 2 ms -> 129 ms +- 3 ms: 1.06x slower
-Significant (t=-8.86)
+Mean +- std dev: 126 ms +- 2 ms -> 126 ms +- 2 ms: 1.00x slower
+Not significant
 
 ### typing_runtime_protocols ###
-Mean +- std dev: 499 us +- 10 us -> 486 us +- 4 us: 1.02x faster
-Significant (t=4.84)
+Mean +- std dev: 499 us +- 10 us -> 481 us +- 12 us: 1.04x faster
+Significant (t=5.08)
 
 ### unpack_sequence ###
-Mean +- std dev: 42.6 ns +- 0.5 ns -> 47.2 ns +- 3.6 ns: 1.11x slower
-Significant (t=-5.55)
+Mean +- std dev: 45.6 ns +- 3.9 ns -> 46.6 ns +- 0.6 ns: 1.02x slower
+Not significant
 
 ### unpickle ###
-Mean +- std dev: 13.4 us +- 0.3 us -> 13.5 us +- 0.3 us: 1.01x slower
+Mean +- std dev: 13.3 us +- 0.3 us -> 13.6 us +- 0.3 us: 1.02x slower
 Not significant
 
 ### unpickle_list ###
-Mean +- std dev: 3.77 us +- 0.07 us -> 3.86 us +- 0.05 us: 1.02x slower
-Significant (t=-4.31)
+Mean +- std dev: 3.89 us +- 0.20 us -> 4.01 us +- 0.23 us: 1.03x slower
+Not significant
 
 ### unpickle_pure_python ###
-Mean +- std dev: 304 us +- 3 us -> 343 us +- 4 us: 1.13x slower
-Significant (t=-36.08)
+Mean +- std dev: 305 us +- 6 us -> 309 us +- 6 us: 1.01x slower
+Not significant
 
 ### xml_etree_generate ###
-Mean +- std dev: 92.2 ms +- 0.9 ms -> 103.7 ms +- 1.0 ms: 1.12x slower
-Significant (t=-38.61)
+Mean +- std dev: 93.6 ms +- 1.4 ms -> 95.5 ms +- 1.3 ms: 1.02x slower
+Significant (t=-4.73)
 
 ### xml_etree_iterparse ###
-Mean +- std dev: 100 ms +- 1 ms -> 103 ms +- 1 ms: 1.02x slower
-Significant (t=-8.58)
+Mean +- std dev: 103 ms +- 1 ms -> 106 ms +- 2 ms: 1.03x slower
+Significant (t=-7.00)
 
 ### xml_etree_parse ###
-Mean +- std dev: 151 ms +- 3 ms -> 156 ms +- 2 ms: 1.03x slower
-Significant (t=-6.33)
+Mean +- std dev: 151 ms +- 2 ms -> 153 ms +- 2 ms: 1.01x slower
+Not significant
 
 ### xml_etree_process ###
-Mean +- std dev: 73.5 ms +- 0.9 ms -> 84.1 ms +- 0.9 ms: 1.14x slower
-Significant (t=-38.53)
+Mean +- std dev: 73.9 ms +- 0.6 ms -> 76.3 ms +- 1.0 ms: 1.03x slower
+Significant (t=-9.42)
 ```
+
+- There are 50 "Significant" and 41 "Not significant".
+- With dtrace, 14 items are faster and 75 items are slower. An obvious incline to original means this dtrace is not zero overhead.
+- Most slower items are slower by 2~4%, or 3% in average.
