@@ -426,3 +426,22 @@ Significant (t=-9.42)
 - There are 50 "Significant" and 41 "Not significant".
 - With dtrace, 14 items are faster and 75 items are slower. An obvious incline to original means this dtrace is not zero overhead.
 - Most slower items are slower by 2~4%, or 3% in average.
+
+Why is there so large overhead (3%)?
+
+```c
+static void
+dtrace_function_entry(PyFrameObject *f)
+{
+    const char *filename;
+    const char *funcname;
+    int lineno;
+
+    PyCodeObject *code = f->f_code;
+    filename = PyUnicode_AsUTF8(code->co_filename);
+    funcname = PyUnicode_AsUTF8(code->co_name);
+    lineno = PyFrame_GetLineNumber(f);
+
+    PyDTrace_FUNCTION_ENTRY(filename, funcname, lineno);
+}
+```
