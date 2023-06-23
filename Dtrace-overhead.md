@@ -444,4 +444,12 @@ dtrace_function_entry(PyFrameObject *f)
 
     PyDTrace_FUNCTION_ENTRY(filename, funcname, lineno);
 }
+
+
+if (PyDTrace_FUNCTION_ENTRY_ENABLED()) {
+    dtrace_function_entry(frame);
+}
 ```
+
+`PyDTrace_FUNCTION_ENTRY_ENABLED()` returns true when attached.
+According to http://dtrace.org/blogs/ahl/2006/05/08/user-land-tracing-gets-better-and-better/ , dtrace dynamically puts 0 or 1 into the return value register. Although it's faster than a normal function call, the overhead is not zero.
