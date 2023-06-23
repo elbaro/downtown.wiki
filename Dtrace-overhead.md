@@ -1,6 +1,13 @@
+The dtrace has 2 types of probes.
+
+- Dynamic Tracing: modify the assembly in runtime. When unused, it is zero overhead because there isn't even a branching to dtrace.
+- Static Tracing (kernel): define probe points before the compilation. the overhead is little to zero. On x86-64, it's two NOPs.
+- Static Tracing (user): little to no overhead, dynamically enabled like all other DTrace probes.
+
+
+https://docs.oracle.com/en/operating-systems/oracle-linux/dtrace-guide/dtrace-ref-StaticallyDefinedTracingofKernelModules.html#dt_km_sdt
+
 The Python Benchmark Suite (https://github.com/python/pyperformance)
-
-
 
 ```
 # install
