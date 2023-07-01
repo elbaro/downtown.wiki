@@ -39,3 +39,20 @@ myfunc_f 12 - return
 myfunc_f 12 - entry
 myfunc_f 12 - return
 ```
+
+Even worse, one line can have multiple re-entrance points.
+In this case, it is impossible to find the exact context only from the tuple file:function:line.
+
+```
+8 async def myfunc_f2():
+9     return [await pause(), await pause()]
+```
+
+```
+myfunc_f2 8 - entry
+myfunc_f2 9 - return
+myfunc_f2 9 - entry
+myfunc_f2 9 - return
+myfunc_f2 9 - entry
+myfunc_f2 9 - return
+```
