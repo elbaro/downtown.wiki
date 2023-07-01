@@ -22,3 +22,20 @@ myfunc_f 14 - return
 
 We can only count the function__entry at myfunc_f:8 and ignore other lines.
 Finding function__return paired with function__entry is not trivial as there can be multiple return points.
+
+```
+8   async def myfunc_f():
+9       a = 3
+10      await pause()
+11      d = 6
+12      await pause()
+```
+
+```
+myfunc_f 8 - entry
+myfunc_f 10 - return
+myfunc_f 10 - entry
+myfunc_f 12 - return
+myfunc_f 12 - entry
+myfunc_f 12 - return
+```
