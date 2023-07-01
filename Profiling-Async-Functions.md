@@ -1,0 +1,21 @@
+![image](https://github.com/elbaro/downtown/assets/1851290/530ff331-ad8b-4414-8259-01001592a632)
+
+The Python interpreter enters `f` at line 8, and exits at the next await point, line 9.
+After pause() is finished, `f` is re-entered at line 9. The reentrance is repeated for each await point.
+
+```
+myfunc_f 8 - entry
+myfunc_f 9 - return
+myfunc_g 17 - entry
+myfunc_g 18 - return
+myfunc_f 9 - entry
+myfunc_f 11 - return
+myfunc_g 18 - entry
+myfunc_g 20 - return
+myfunc_f 11 - entry
+myfunc_f 13 - return
+myfunc_g 20 - entry
+myfunc_g 21 - return
+myfunc_f 13 - entry
+myfunc_f 14 - return
+```
