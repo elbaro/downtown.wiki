@@ -19,3 +19,6 @@ myfunc_g 21 - return
 myfunc_f 13 - entry
 myfunc_f 14 - return
 ```
+
+We can only count the function__entry at myfunc_f:8 and ignore other lines.
+Finding function__return paired with function__entry is not trivial as there can be multiple return points.
